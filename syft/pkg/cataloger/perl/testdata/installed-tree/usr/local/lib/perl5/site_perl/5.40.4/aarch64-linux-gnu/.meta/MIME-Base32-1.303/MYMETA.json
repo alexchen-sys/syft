@@ -1,0 +1,11 @@
+{
+  "abstract": "Base32 encoder and decoder",
+  "license": ["perl_5"],
+  "meta-spec": {"version": 2},
+  "name": "MIME-Base32",
+  "prereqs": {
+    "runtime": {"requires": {"Carp": "0", "perl": "5.006"}}
+  },
+  "release_status": "stable",
+  "version": "1.303"
+}

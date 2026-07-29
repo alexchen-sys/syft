@@ -1,0 +1,10 @@
+{
+  "dist": "CPAN-02Packages-Search-v1.0.0",
+  "name": "CPAN-02Packages-Search",
+  "pathname": "S/SK/SKAJI/CPAN-02Packages-Search-v1.0.0.tar.gz",
+  "provides": {
+    "CPAN::02Packages::Search": {"file": "lib/CPAN/02Packages/Search.pm", "version": "v1.0.0"}
+  },
+  "target": "CPAN::02Packages::Search",
+  "version": "v1.0.0"
+}

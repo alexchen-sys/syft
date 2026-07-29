@@ -1,0 +1,27 @@
+{
+  "abstract": "Uniform Resource Identifiers (absolute and relative)",
+  "author": ["Gisle Aas <gisle@activestate.com>"],
+  "dynamic_config": 0,
+  "generated_by": "ExtUtils::MakeMaker version 7.70",
+  "license": ["perl_5"],
+  "meta-spec": {"url": "https://metacpan.org/pod/CPAN::Meta::Spec", "version": 2},
+  "name": "URI",
+  "prereqs": {
+    "build": {"requires": {"ExtUtils::MakeMaker": "0"}},
+    "configure": {"requires": {"ExtUtils::MakeMaker": "0"}},
+    "runtime": {
+      "requires": {
+        "Carp": "0",
+        "Encode": "0",
+        "MIME::Base32": "0",
+        "MIME::Base64": "2",
+        "Scalar::Util": "0",
+        "parent": "0",
+        "perl": "5.008001"
+      }
+    },
+    "test": {"requires": {"Test::More": "0.96", "Test::Needs": "0.002006"}}
+  },
+  "release_status": "stable",
+  "version": "5.35"
+}

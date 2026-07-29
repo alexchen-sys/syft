@@ -1,0 +1,15 @@
+{
+  "abstract": "character encodings in Perl",
+  "author": ["Dan Kogai <dankogai+cpan@gmail.com>"],
+  "dynamic_config": 1,
+  "generated_by": "ExtUtils::MakeMaker version 7.70",
+  "license": ["perl_5"],
+  "meta-spec": {"url": "https://metacpan.org/pod/CPAN::Meta::Spec", "version": 2},
+  "name": "Encode",
+  "provides": {
+    "Encode": {"file": "Encode.pm", "version": "3.24"},
+    "Encode::Alias": {"file": "lib/Encode/Alias.pm", "version": "2.26"}
+  },
+  "release_status": "stable",
+  "version": "3.24"
+}
