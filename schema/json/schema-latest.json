@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "anchore.io/schema/syft/json/16.1.10/document",
+  "$id": "anchore.io/schema/syft/json/16.1.11/document",
   "$ref": "#/$defs/Document",
   "$defs": {
     "AlpmDbEntry": {
@@ -728,6 +728,44 @@
         "path"
       ],
       "description": "Coordinates contains the minimal information needed to describe how to find a file within any possible source object (e.g."
+    },
+    "CpanDistributionEntry": {
+      "properties": {
+        "author": {
+          "type": "string",
+          "description": "Author is the PAUSE ID of the distribution author (e.g. OALDERS), parsed out of Path"
+        },
+        "path": {
+          "type": "string",
+          "description": "Path is the raw PAUSE path of the release archive (e.g. O/OA/OALDERS/URI-5.35.tar.gz)"
+        },
+        "modules": {
+          "items": {
+            "$ref": "#/$defs/CpanModule"
+          },
+          "type": "array",
+          "description": "Modules are the modules this distribution provides, sorted by name"
+        }
+      },
+      "type": "object",
+      "description": "CpanDistributionEntry represents a CPAN distribution as it was found installed or unpacked on disk."
+    },
+    "CpanModule": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name is the module name as it would be used in a perl `use` statement (e.g. URI::Escape)"
+        },
+        "version": {
+          "type": "string",
+          "description": "Version is the module version, which may differ from the distribution version"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "description": "CpanModule is a single perl module provided by a CPAN distribution."
     },
     "DartPubspec": {
       "properties": {
@@ -2771,6 +2809,9 @@
             },
             {
               "$ref": "#/$defs/CondaMetadataEntry"
+            },
+            {
+              "$ref": "#/$defs/CpanDistributionEntry"
             },
             {
               "$ref": "#/$defs/DartPubspec"
