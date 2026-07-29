@@ -1,12 +1,1 @@
-{
-  "dist": "URI-5.35",
-  "name": "URI",
-  "pathname": "O/OA/OALDERS/URI-5.35.tar.gz",
-  "provides": {
-    "URI": {"file": "lib/URI.pm", "version": "5.35"},
-    "URI::Escape": {"file": "lib/URI/Escape.pm", "version": "5.35"},
-    "URI::_idna": {"file": "lib/URI/_idna.pm", "version": "5.35"}
-  },
-  "target": "URI",
-  "version": "5.35"
-}
+{"target":"CPAN::02Packages::Search","pathname":"S/SK/SKAJI/CPAN-02Packages-Search-v1.0.0.tar.gz","name":"CPAN::02Packages::Search","provides":{"CPAN::02Packages::Search":{"version":"v1.0.0","file":"lib/CPAN/02Packages/Search.pm"}},"dist":"CPAN-02Packages-Search-v1.0.0","version":"v1.0.0"}

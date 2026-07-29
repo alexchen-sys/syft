@@ -3,6 +3,7 @@ package perl
 import (
 	"context"
 	"path"
+	"strings"
 
 	"github.com/anchore/syft/syft/artifact"
 	"github.com/anchore/syft/syft/file"
@@ -11,8 +12,15 @@ import (
 )
 
 // mergeDistributions collapses the two kinds of installed evidence into one package per distribution.
-// A distribution installed by cpanm has both an install.json and a .packlist; keying by (name, version)
-// and merging is what lets the two parsers stay independent of each other's ordering.
+// A distribution installed by cpanm has both an install.json and a .packlist.
+//
+// (name, version) alone is not enough to pair them. A packlist lives at auto/<Module>/.packlist, so its
+// name is derived from a MODULE path, while install.json yields the distribution: libwww-perl's packlist
+// is auto/LWP/.packlist and produces "LWP" against the distribution "libwww-perl". Those never collide,
+// so pairing also consults the `provides` module map, which lists LWP under libwww-perl. Without that
+// step every distribution whose main module is named differently from the distribution produces two
+// packages, one with the right name and no version and one with the wrong name and the right version,
+// and neither one matches an advisory.
 func mergeDistributions(pkgs []pkg.Package, rels []artifact.Relationship, err error) ([]pkg.Package, []artifact.Relationship, error) {
 	if len(pkgs) < 2 {
 		return pkgs, rels, err
@@ -21,15 +29,50 @@ func mergeDistributions(pkgs []pkg.Package, rels []artifact.Relationship, err er
 	var merged []pkg.Package
 	indexByKey := make(map[string]int)
 
+	// install.json evidence is placed first so that the module index is complete before any packlist
+	// package needs to resolve against it, independent of the order the parsers ran in
+	ordered := make([]pkg.Package, 0, len(pkgs))
 	for _, p := range pkgs {
+		if hasDistributionMetadata(p) {
+			ordered = append(ordered, p)
+		}
+	}
+	for _, p := range pkgs {
+		if !hasDistributionMetadata(p) {
+			ordered = append(ordered, p)
+		}
+	}
+
+	indexByModule := make(map[string]int)
+
+	for _, p := range ordered {
 		key := p.Name + "@" + p.Version
-		idx, exists := indexByKey[key]
-		if !exists {
-			indexByKey[key] = len(merged)
-			merged = append(merged, p)
+		if idx, exists := indexByKey[key]; exists {
+			merged[idx] = mergeInto(merged[idx], p)
 			continue
 		}
-		merged[idx] = mergeInto(merged[idx], p)
+
+		// a packlist package names a module, so fold it into whichever distribution provides it.
+		// The version must agree, or be unreadable: two installs of the same distribution at
+		// different versions in different lib trees are genuinely two packages, and the module
+		// index alone cannot tell them apart.
+		if !hasDistributionMetadata(p) {
+			if idx, exists := indexByModule[moduleFromDashedName(p.Name)]; exists &&
+				(p.Version == "" || p.Version == merged[idx].Version) {
+				merged[idx] = mergeInto(merged[idx], p)
+				continue
+			}
+		}
+
+		indexByKey[key] = len(merged)
+		for _, m := range providedModules(p) {
+			// first distribution to claim a module wins; duplicate claims are not expected and
+			// silently reassigning would make the result order dependent
+			if _, taken := indexByModule[m]; !taken {
+				indexByModule[m] = len(merged)
+			}
+		}
+		merged = append(merged, p)
 	}
 
 	// locations and metadata drive the package ID, and both may have changed
@@ -38,6 +81,12 @@ func mergeDistributions(pkgs []pkg.Package, rels []artifact.Relationship, err er
 	}
 
 	return merged, rels, err
+}
+
+// moduleFromDashedName converts a packlist-derived name back into the module it came from, since
+// auto/IO/Socket/SSL/.packlist flattens IO::Socket::SSL into IO-Socket-SSL.
+func moduleFromDashedName(name string) string {
+	return strings.ReplaceAll(name, "-", "::")
 }
 
 // mergeInto keeps the install.json-derived package, which is the higher fidelity of the two, and folds

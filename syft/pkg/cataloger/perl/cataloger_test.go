@@ -25,6 +25,10 @@ func TestCpanInstalledCataloger(t *testing.T) {
 			"Text-CSV @ 2.06 (usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/auto/Text/CSV/.packlist)",
 			// URI has both an install.json and a .packlist and is reported once
 			"URI @ 5.35 (usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/URI-5.35/install.json)",
+			// libwww-perl is reported under its distribution name even though install.json's `name` field
+			// says LWP and its packlist lives at auto/LWP/. There is deliberately no LWP package here:
+			// reporting one is the bug this fixture exists to catch.
+			"libwww-perl @ 5.836 (usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/libwww-perl-5.836/install.json)",
 			// note: no package for /usr/local/lib/perl5/site_perl/5.40.4/LWP.pm, which is a bare module with
 			// a $VERSION and no distribution-level evidence, and none for the core perl packlist, which has
 			// no auto/ segment
@@ -33,6 +37,8 @@ func TestCpanInstalledCataloger(t *testing.T) {
 			// URI's MYMETA.json requires the module MIME::Base32, which resolves through MIME-Base32's
 			// provides map. Carp, perl, and the rest are not cataloged distributions, so they produce nothing.
 			"MIME-Base32 @ 1.303 (usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/MIME-Base32-1.303/install.json) [dependency-of] URI @ 5.35 (usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/URI-5.35/install.json)",
+			// libwww-perl's own MYMETA.json requires URI, which resolves the same way
+			"URI @ 5.35 (usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/URI-5.35/install.json) [dependency-of] libwww-perl @ 5.836 (usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/libwww-perl-5.836/install.json)",
 		}).
 		TestCataloger(t, NewCpanInstalledCataloger())
 }
@@ -70,6 +76,27 @@ func TestCpanInstalledCataloger_licensesAndEvidence(t *testing.T) {
 
 			// a packlist-derived package carries no author, so the purl gets no qualifier
 			assert.Equal(t, "pkg:cpan/Text-CSV@2.06", byName["Text-CSV"].PURL)
+
+			// libwww-perl's packlist is auto/LWP/.packlist, so it shares no (name, version) key with the
+			// distribution and is paired through the provides module map instead. Its main .pm must be the
+			// top-level LWP.pm at 5.836, not the Bundle/LWP.pm at 5.835 that the packlist also lists first.
+			assert.NotContains(t, byName, "LWP", "the module-named packlist must not become its own package")
+
+			lwp := byName["libwww-perl"]
+			require.NotEmpty(t, lwp.Name)
+			assert.Equal(t, "5.836", lwp.Version)
+			assert.Equal(t, "pkg:cpan/libwww-perl@5.836?author=GAAS", lwp.PURL)
+
+			var lwpPaths []string
+			for _, l := range lwp.Locations.ToSlice() {
+				lwpPaths = append(lwpPaths, l.RealPath)
+			}
+			assert.ElementsMatch(t, []string{
+				"usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/libwww-perl-5.836/install.json",
+				"usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/.meta/libwww-perl-5.836/MYMETA.json",
+				"usr/local/lib/perl5/site_perl/5.40.4/aarch64-linux-gnu/auto/LWP/.packlist",
+				"usr/local/lib/perl5/site_perl/5.40.4/LWP.pm",
+			}, lwpPaths)
 		}).
 		TestCataloger(t, NewCpanInstalledCataloger())
 }

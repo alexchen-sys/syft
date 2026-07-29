@@ -71,14 +71,26 @@ func distNameFromPacklistPath(p string) string {
 
 // mainModuleFile picks the .pm file in the packlist that corresponds to the distribution's main module,
 // e.g. Text-CSV is expected to install Text/CSV.pm.
+//
+// The suffix can match more than one entry, and taking the first is wrong: libwww-perl's packlist lists
+// both Bundle/LWP.pm (5.835) and LWP.pm (5.836), with the Bundle copy first. The main module sits at the
+// lib root, so the shallowest match is the right one; a nested match is some other module that merely
+// ends in the same basename.
 func mainModuleFile(dist string, files []string) string {
 	suffix := "/" + strings.ReplaceAll(dist, "-", "/") + ".pm"
+
+	best := ""
+	bestDepth := 0
 	for _, f := range files {
-		if strings.HasSuffix(f, suffix) {
-			return f
+		if !strings.HasSuffix(f, suffix) {
+			continue
+		}
+		if depth := strings.Count(f, "/"); best == "" || depth < bestDepth {
+			best, bestDepth = f, depth
 		}
 	}
-	return ""
+
+	return best
 }
 
 func findFile(resolver file.Resolver, p string) (file.Location, bool) {

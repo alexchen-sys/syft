@@ -50,3 +50,40 @@ func Test_mergeDistributions(t *testing.T) {
 		assert.Equal(t, "5.34", merged[1].Version)
 	}
 }
+
+// a packlist lives at auto/<Module>/.packlist, so for any distribution whose main module is named
+// differently from the distribution the two kinds of evidence never share a (name, version) key.
+// libwww-perl is the canonical case: auto/LWP/.packlist against the distribution libwww-perl.
+func Test_mergeDistributions_packlistNamedAfterModule(t *testing.T) {
+	fromInstallJSON := newCpanPackage("libwww-perl", "5.836",
+		pkg.CpanDistributionEntry{
+			Author:  "GAAS",
+			Path:    "G/GA/GAAS/libwww-perl-5.836.tar.gz",
+			Modules: []pkg.CpanModule{{Name: "LWP", Version: "5.836"}, {Name: "LWP::UserAgent", Version: "5.834"}},
+		},
+		nil,
+		file.NewLocation("/usr/local/lib/perl5/site_perl/5.40.4/x86_64-linux/.meta/libwww-perl-5.836/install.json"),
+	)
+
+	fromPacklist := newCpanPackage("LWP", "5.836", pkg.CpanDistributionEntry{}, nil,
+		file.NewLocation("/usr/local/lib/perl5/site_perl/5.40.4/x86_64-linux/auto/LWP/.packlist"),
+	)
+
+	// a packlist whose version could not be read still belongs to the distribution providing it
+	versionless := newCpanPackage("LWP", "", pkg.CpanDistributionEntry{}, nil,
+		file.NewLocation("/opt/lib/perl5/x86_64-linux/auto/LWP/.packlist"),
+	)
+
+	for _, order := range [][]pkg.Package{
+		{fromInstallJSON, fromPacklist, versionless},
+		{versionless, fromPacklist, fromInstallJSON},
+	} {
+		merged, _, err := mergeDistributions(order, nil, nil)
+		require.NoError(t, err)
+		require.Len(t, merged, 1, "the module-named packlists belong to libwww-perl, not to a package called LWP")
+
+		assert.Equal(t, "libwww-perl", merged[0].Name)
+		assert.Equal(t, "pkg:cpan/libwww-perl@5.836?author=GAAS", merged[0].PURL)
+		assert.Len(t, merged[0].Locations.ToSlice(), 3)
+	}
+}
