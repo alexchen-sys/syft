@@ -1,0 +1,15 @@
+{
+   "abstract" : "Minimal try/catch with proper preservation of $@",
+   "dynamic_config" : 0,
+   "generated_by" : "Dist::Zilla version 6.032, CPAN::Meta::Converter version 2.150010",
+   "license" : [
+      "mit"
+   ],
+   "meta-spec" : {
+      "url" : "http://search.cpan.org/perldoc?CPAN::Meta::Spec",
+      "version" : 2
+   },
+   "name" : "Try-Tiny",
+   "release_status" : "stable",
+   "version" : "0.32"
+}
