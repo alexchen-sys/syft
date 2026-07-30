@@ -2,6 +2,7 @@ package perl
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"testing"
 
@@ -70,6 +71,44 @@ func TestParseInstallJSON_distributionNameNotModuleName(t *testing.T) {
 	modules := pkgs[0].Metadata.(pkg.CpanDistributionEntry).Modules
 	assert.Contains(t, providedModules(pkgs[0]), "LWP")
 	assert.Len(t, modules, 71, "the provides map is carried in full")
+}
+
+// TestInstallJSON_cpmFormatting records what was actually measured about cpm versus cpanm, since the
+// question of whether cpm needs its own fixture kept coming up.
+//
+// Method: `carton install` (which shells out to cpanm) and `cpm install --no-test -L` were both run
+// against Try::Tiny@0.32 in one perl:5.40-slim container, and the two install.json files each wrote are
+// committed here verbatim.
+//
+// Finding: they are NOT byte-identical. cpanm writes compact JSON with no trailing newline; cpm writes
+// canonical JSON, indented three spaces with spaces around the colons and a trailing newline. The record
+// itself is identical: same key set, same values, including `dist` carrying the version suffix, which is
+// worth stating because both installers were pinned to the same distribution and version so the values
+// are directly comparable.
+//
+// So one fixture does not cover both at the byte level, and both are committed. Anything that reads these
+// files by decoding JSON is unaffected by the difference; anything that pattern matches the bytes is not.
+func TestInstallJSON_cpmFormatting(t *testing.T) {
+	const (
+		cpanmWritten = "testdata/carton-app/app/local/lib/perl5/aarch64-linux-gnu/.meta/Try-Tiny-0.32/install.json"
+		cpmWritten   = "testdata/cpm-local-lib/srv/api/local/lib/perl5/aarch64-linux-gnu/.meta/Try-Tiny-0.32/install.json"
+	)
+
+	cpanmBytes, err := os.ReadFile(cpanmWritten)
+	require.NoError(t, err)
+	cpmBytes, err := os.ReadFile(cpmWritten)
+	require.NoError(t, err)
+
+	assert.NotEqual(t, string(cpanmBytes), string(cpmBytes), "if these ever match, the formatting finding above is stale")
+	assert.NotContains(t, string(cpanmBytes), "\n", "cpanm writes a single compact line")
+	assert.Contains(t, string(cpmBytes), "\"dist\" : ", "cpm writes canonical JSON, with spaces around the colons")
+
+	var fromCpanm, fromCpm installJSON
+	require.NoError(t, json.Unmarshal(cpanmBytes, &fromCpanm))
+	require.NoError(t, json.Unmarshal(cpmBytes, &fromCpm))
+
+	assert.Equal(t, fromCpanm, fromCpm, "the decoded records must agree, which is why one parser handles both")
+	assert.Equal(t, "Try-Tiny-0.32", fromCpm.Dist, "cpm does carry the version suffix on dist")
 }
 
 func TestParseInstallJSON_degrades(t *testing.T) {

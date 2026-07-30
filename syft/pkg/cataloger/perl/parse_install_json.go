@@ -67,7 +67,9 @@ func distributionName(doc installJSON) string {
 		if name := strings.TrimSuffix(doc.Dist, "-"+string(doc.Version)); name != "" && name != doc.Dist {
 			return name
 		}
-		// no version suffix to trim (some cpm records), so dist is already the bare name
+		// no version suffix to trim, so dist is already the bare name. cpm was checked and does append
+		// the version just as cpanm does (see TestInstallJSON_cpmFormatting), so this is a guard against
+		// records neither installer is known to write rather than a shape any of them produce.
 		return doc.Dist
 	}
 
